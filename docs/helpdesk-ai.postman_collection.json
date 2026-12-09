@@ -40,11 +40,13 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/auth/register",
+              "raw": "{{baseUrl}}/api/v1/auth/register",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
+                "api",
+                "v1",
                 "auth",
                 "register"
               ]
@@ -66,11 +68,13 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/auth/login",
+              "raw": "{{baseUrl}}/api/v1/auth/login",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
+                "api",
+                "v1",
                 "auth",
                 "login"
               ]
@@ -106,11 +110,13 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/auth/login",
+              "raw": "{{baseUrl}}/api/v1/auth/login",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
+                "api",
+                "v1",
                 "auth",
                 "login"
               ]
@@ -146,11 +152,13 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/auth/login",
+              "raw": "{{baseUrl}}/api/v1/auth/login",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
+                "api",
+                "v1",
                 "auth",
                 "login"
               ]
@@ -186,11 +194,13 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/auth/refresh",
+              "raw": "{{baseUrl}}/api/v1/auth/refresh",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
+                "api",
+                "v1",
                 "auth",
                 "refresh"
               ]
@@ -207,11 +217,13 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/auth/me",
+              "raw": "{{baseUrl}}/api/v1/auth/me",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
+                "api",
+                "v1",
                 "auth",
                 "me"
               ]
@@ -244,11 +256,13 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/tickets",
+              "raw": "{{baseUrl}}/api/v1/tickets",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
+                "api",
+                "v1",
                 "tickets"
               ]
             },
@@ -287,11 +301,13 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/tickets?page=1&limit=20",
+              "raw": "{{baseUrl}}/api/v1/tickets?page=1&limit=20",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
+                "api",
+                "v1",
                 "tickets"
               ],
               "query": [
@@ -323,11 +339,13 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/tickets/{{ticketId}}",
+              "raw": "{{baseUrl}}/api/v1/tickets/{{ticketId}}",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
+                "api",
+                "v1",
                 "tickets",
                 "{{ticketId}}"
               ]
@@ -355,11 +373,13 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/tickets/{{ticketId}}/messages",
+              "raw": "{{baseUrl}}/api/v1/tickets/{{ticketId}}/messages",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
+                "api",
+                "v1",
                 "tickets",
                 "{{ticketId}}",
                 "messages"
@@ -387,11 +407,13 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/tickets?status=open",
+              "raw": "{{baseUrl}}/api/v1/tickets?status=open",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
+                "api",
+                "v1",
                 "tickets"
               ],
               "query": [
@@ -424,11 +446,13 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/tickets/{{ticketId}}/messages",
+              "raw": "{{baseUrl}}/api/v1/tickets/{{ticketId}}/messages",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
+                "api",
+                "v1",
                 "tickets",
                 "{{ticketId}}",
                 "messages"
@@ -461,11 +485,13 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/tickets/{{ticketId}}",
+              "raw": "{{baseUrl}}/api/v1/tickets/{{ticketId}}",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
+                "api",
+                "v1",
                 "tickets",
                 "{{ticketId}}"
               ]
@@ -497,11 +523,13 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/tickets/{{ticketId}}/ai-draft",
+              "raw": "{{baseUrl}}/api/v1/tickets/{{ticketId}}/ai-draft",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
+                "api",
+                "v1",
                 "tickets",
                 "{{ticketId}}",
                 "ai-draft"
@@ -530,11 +558,13 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/tickets/{{ticketId}}/ai-draft/approve",
+              "raw": "{{baseUrl}}/api/v1/tickets/{{ticketId}}/ai-draft/approve",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
+                "api",
+                "v1",
                 "tickets",
                 "{{ticketId}}",
                 "ai-draft",
@@ -568,11 +598,13 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/tickets/{{ticketId}}/ai-draft/reject",
+              "raw": "{{baseUrl}}/api/v1/tickets/{{ticketId}}/ai-draft/reject",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
+                "api",
+                "v1",
                 "tickets",
                 "{{ticketId}}",
                 "ai-draft",
@@ -601,11 +633,13 @@
             "method": "POST",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/tickets/{{ticketId}}/triage",
+              "raw": "{{baseUrl}}/api/v1/tickets/{{ticketId}}/triage",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
+                "api",
+                "v1",
                 "tickets",
                 "{{ticketId}}",
                 "triage"
@@ -629,11 +663,13 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/tickets/{{ticketId}}/ai-draft",
+              "raw": "{{baseUrl}}/api/v1/tickets/{{ticketId}}/ai-draft",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
+                "api",
+                "v1",
                 "tickets",
                 "{{ticketId}}",
                 "ai-draft"
@@ -662,11 +698,13 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/kb",
+              "raw": "{{baseUrl}}/api/v1/kb",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
+                "api",
+                "v1",
                 "kb"
               ]
             },
@@ -693,11 +731,13 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/kb",
+              "raw": "{{baseUrl}}/api/v1/kb",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
+                "api",
+                "v1",
                 "kb"
               ]
             },
@@ -728,11 +768,13 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/admin/users",
+              "raw": "{{baseUrl}}/api/v1/admin/users",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
+                "api",
+                "v1",
                 "admin",
                 "users"
               ]
@@ -755,11 +797,13 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/admin/stats",
+              "raw": "{{baseUrl}}/api/v1/admin/stats",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
+                "api",
+                "v1",
                 "admin",
                 "stats"
               ]
