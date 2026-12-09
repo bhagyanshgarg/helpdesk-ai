@@ -41,8 +41,9 @@ func newEnvWith(t *testing.T, opts Options) *testEnv {
 	users := repository.NewUserRepo(db)
 	auth := service.NewAuthService(users, repository.NewRefreshTokenRepo(db), testSecret, service.WithBcryptCost(4))
 	deps := Deps{
-		Auth:  NewAuthHandler(auth),
-		Admin: NewAdminHandler(service.NewUserService(users)),
+		Auth:    NewAuthHandler(auth),
+		Admin:   NewAdminHandler(service.NewUserService(users)),
+		Tickets: NewTicketHandler(service.NewTicketService(repository.NewTicketRepo(db), users)),
 	}
 	return &testEnv{db: db, auth: auth, r: NewRouter(deps, opts)}
 }

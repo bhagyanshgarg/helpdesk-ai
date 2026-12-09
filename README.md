@@ -37,6 +37,26 @@ Set `DATABASE_URL` in `.env` to match your database (the example uses port 5433)
 | PATCH | `/api/v1/admin/users/:id/role` | admin | `{"role":"customer\|staff\|admin"}` |
 | GET | `/healthz`, `/readyz` | public | Liveness, and readiness (pings the database, 503 when down) |
 
+## Milestone 2 endpoints: tickets and conversation
+
+| Method | Path | Who | Does |
+|---|---|---|---|
+| POST | `/api/v1/tickets` | customer | Raise a ticket (`subject`, `body`) -> 201 |
+| GET | `/api/v1/tickets` | logged in | Customers: their own. Staff: the queue, sorted urgent -> low then oldest first; filters `status`, `priority`, `category`, `assignee=me`; paging `page` (default 1), `limit` (default 20, max 100). Returns `{items, page, limit, total}` |
+| GET | `/api/v1/tickets/:id` | owner or staff | Ticket with messages (internal notes and staff-only fields are never sent to customers) |
+| POST | `/api/v1/tickets/:id/messages` | owner or staff | Reply; staff may send `"internal": true` |
+| PATCH | `/api/v1/tickets/:id` | staff (a customer may only close their own) | `status`, `priority`, `category`, `assignee_id` (0 unassigns) |
+
+Another customer's ticket answers **404**, not 403, so ticket IDs cannot be guessed.
+
+| Status | Rule |
+|---|---|
+| open | New ticket |
+| waiting_customer | Set by a staff reply (which also sets `first_reply_at`, once) |
+| open (again) | A customer reply on `waiting_customer` or `resolved` |
+| resolved | Set by staff; sets `resolved_at`, cleared when the ticket leaves `resolved` |
+| closed | Staff, or the customer on their own ticket; no more public replies (409); staff may still add internal notes |
+
 Every error has one shape: `{"code":"...","message":"...","details":{...}}`.
 
 ## Design notes

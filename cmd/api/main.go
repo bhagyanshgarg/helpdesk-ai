@@ -61,8 +61,9 @@ func run(cfg config.Config, log *zap.Logger) error {
 	auth := service.NewAuthService(users, repository.NewRefreshTokenRepo(db), cfg.JWTSecret)
 	r := handler.NewRouter(
 		handler.Deps{
-			Auth:  handler.NewAuthHandler(auth),
-			Admin: handler.NewAdminHandler(service.NewUserService(users)),
+			Auth:    handler.NewAuthHandler(auth),
+			Admin:   handler.NewAdminHandler(service.NewUserService(users)),
+			Tickets: handler.NewTicketHandler(service.NewTicketService(repository.NewTicketRepo(db), users)),
 		},
 		handler.Options{
 			CORSAllowedOrigins: cfg.CORSAllowedOrigins,

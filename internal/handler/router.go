@@ -19,8 +19,9 @@ import (
 
 // Deps are the handlers the router mounts; each milestone adds some.
 type Deps struct {
-	Auth  *AuthHandler
-	Admin *AdminHandler
+	Auth    *AuthHandler
+	Admin   *AdminHandler
+	Tickets *TicketHandler
 }
 
 // Options are the router settings that come from config (or tests).
@@ -70,6 +71,7 @@ func NewRouter(d Deps, opts Options) *gin.Engine {
 
 	protected := v1.Group("", middleware.AuthRequired(d.Auth.svc)) // everything below needs a valid access token
 	protected.GET("/auth/me", d.Auth.me)
+	d.Tickets.register(protected)
 	d.Admin.register(protected.Group("/admin", middleware.RequireRole(model.RoleAdmin)))
 	return r
 }
