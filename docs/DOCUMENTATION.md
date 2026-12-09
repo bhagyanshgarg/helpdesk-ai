@@ -107,7 +107,7 @@ Ticket text is wrapped in `<ticket>` tags with `<` and `>` escaped, and the syst
 ## 5. Data model
 
 - `users(id, name, email unique, password_hash, role CHECK customer|staff|admin, created_at, updated_at)`
-- `refresh_tokens(id, user_id FK cascade, token_hash unique, expires_at, revoked/used flags)`
+- `refresh_tokens(id, user_id FK cascade, token_hash unique, expires_at, created_at)`; a used token is deleted, so it cannot be replayed
 - `tickets(id, subject, body, status, priority, category, customer_id, assignee_id, triage_status pending|done|failed, created_at, updated_at, first_reply_at, resolved_at)` with CHECK constraints and indexes
 - `messages(id, ticket_id FK cascade, author_id, body, internal, created_at)`
 - `kb_articles(id, title, body, timestamps)` + GIN full-text indexes on kb_articles and tickets
