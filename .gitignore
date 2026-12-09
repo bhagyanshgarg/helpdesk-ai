@@ -1,0 +1,7 @@
+.env
+*.out
+coverage.html
+/helpdesk-ai
+/api
+/seed
+/triage
