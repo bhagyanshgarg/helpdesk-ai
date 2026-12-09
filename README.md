@@ -2,7 +2,7 @@
 
 HelpDesk AI: a support-ticket API where an AI agent triages every new ticket and drafts a reply that a staff member reviews before it is sent. Built in five milestones; this README grows with them.
 
-## Run it (so far)
+## Run it locally
 
 ```bash
 cp .env.example .env              # then edit JWT_SECRET
@@ -13,6 +13,51 @@ go run ./cmd/api
 ```
 
 Set `DATABASE_URL` in `.env` to match your database (the example uses port 5433).
+
+## Run it with Docker Compose
+
+```bash
+export JWT_SECRET=$(openssl rand -hex 24)
+docker-compose up --build -d                                   # db + ollama + api
+docker-compose exec ollama ollama pull llama3.1:8b             # once; a few GB
+docker-compose run --rm --entrypoint /app/seed api             # demo accounts, KB, resolved tickets
+curl localhost:8080/readyz
+```
+
+Import `docs/helpdesk-ai.postman_collection.json` into Postman. Run the logins first; they store the tokens. A CPU-only model needs minutes per ticket; compose already sets `TRIAGE_TIMEOUT=10m` and `LLM_TIMEOUT=5m`. Use a GPU or a hosted OpenAI-compatible endpoint (`LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL`) to get drafts in seconds.
+
+## Architecture
+
+```
+client -> middleware (request id, logs, recover, CORS, headers, rate limit, JWT, role)
+       -> handler -> service -> repository -> PostgreSQL
+POST /tickets -> saved with triage_status=pending -> pool.Enqueue (never blocks)
+worker -> agent loop (search_similar_tickets, search_kb, set_triage, draft_reply)
+       -> ai_drafts row (pending_review) -> staff approve/edit/reject -> message sent
+```
+
+The database is the source of truth: the queue only holds ids, and `Resume` re-queues `pending` tickets after a restart. Shutdown stops the HTTP server first (no new tickets), then the pool (running job gets a grace period, then is cancelled and stays `pending`), then the database pool.
+
+## Demo script (5 minutes)
+
+1. `docker-compose up`, seed, `GET /readyz` is 200.
+2. Log in as asha (customer), create a ticket "I can't log in after resetting my password". Response is 201 immediately; `triage_status` is hidden from her.
+3. Log in as ravi (staff). `GET /tickets` shows the queue ordered by priority. After triage, `GET /tickets/:id/ai-draft` shows category, priority, reply and the steps the agent took.
+4. Edit and approve: `POST .../ai-draft/approve` with a changed `reply`. The ticket becomes `waiting_customer`; asha now sees the reply, never the internal notes.
+5. As karan (another customer), `GET /tickets/:id` is 404. As asha, `GET .../ai-draft` is 403.
+6. As admin, `GET /admin/stats` (approval rate, first response time). Then `docker-compose stop api` mid-triage and start it again: the ticket is resumed.
+
+## Viva answers
+
+- **Why does the agent not auto-send?** An LLM can be wrong or be steered by ticket text (prompt injection). A draft needs a human decision; approval is one transaction with a row lock, so two staff cannot both send.
+- **How do you stop prompt injection?** Ticket text is wrapped in `<ticket>` tags with `<`/`>` escaped and the system prompt says it is data. More importantly the tools cannot send mail, change roles or read other tickets: the worst a hostile ticket can do is produce a bad draft that a human rejects. Similar-ticket search returns only staff resolutions, never other customers' text.
+- **What if the model loops or never calls the tools?** MaxSteps is 8; after at most 2 reminders the run ends with `ErrIncomplete` and the ticket is `failed` (staff can re-run triage).
+- **What happens on crash or shutdown?** `pending` is stored before queueing. Interrupted jobs are left `pending` and `Resume` picks them up on start.
+- **Why 404 for another customer's ticket?** A 403 would confirm the id exists.
+
+## Production hardening
+
+Request bodies are validated (`binding` tags), every error uses one JSON shape, CORS has an explicit allow-list (no `*`), per-IP rate limits cover login and the API, security headers are set, zap logs carry a request id, `/healthz` is liveness and `/readyz` pings the database. Coverage is above 70% on every logic package: `go test -race -cover ./...`.
 
 ## Roles
 
@@ -120,7 +165,6 @@ Customers get **403** on every draft endpoint, and the customer's ticket view ne
 - a draft is approved or rejected exactly once (row lock + status check, tested with 8 racing approvals).
 
 Settings: `TRIAGE_WORKERS` (default 2; keep 1-2 with a local model) and `TRIAGE_TIMEOUT` (default 90s per ticket).
-- `LLM_TIMEOUT` (default `120s`): limit for a single model call. A CPU-only 8B model needs more (try `300s`).
 
 Every error has one shape: `{"code":"...","message":"...","details":{...}}`.
 
