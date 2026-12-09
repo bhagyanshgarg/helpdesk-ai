@@ -1,0 +1,5 @@
+.git
+.env
+*.out
+coverage.html
+README.md
