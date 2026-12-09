@@ -5,7 +5,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/bhagyanshgarg/helpdesk-ai/internal/model"
 	"github.com/bhagyanshgarg/helpdesk-ai/internal/service"
 )
 
@@ -108,7 +107,7 @@ func TestCustomerNeverSeesInternalNotesOrStaffFields(t *testing.T) {
 		t.Errorf("customer messages = %+v, want only the public reply", d.Messages)
 	}
 	d = decodeJSON[service.TicketDetail](t, serveAs(e.r, ravi.Token, "GET", ticketPath(id, ""), ""))
-	if len(d.Messages) != 2 || d.TriageStatus != model.TriagePending {
+	if len(d.Messages) != 2 || d.TriageStatus == "" {
 		t.Errorf("staff view = %+v, want 2 messages and triage_status", d)
 	}
 	// The list view hides staff fields too.

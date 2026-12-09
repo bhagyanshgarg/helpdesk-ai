@@ -19,3 +19,5 @@ type SimilarTicket struct {
 	Category   string `json:"category"`
 	Resolution string `json:"resolution"`
 }
+
+func (KBArticle) TableName() string { return "kb_articles" }

@@ -41,6 +41,8 @@ type TicketRepository interface {
 	// Update writes status, priority, category, assignee, first_reply_at and
 	// resolved_at, and bumps updated_at.
 	Update(ctx context.Context, t model.Ticket) (model.Ticket, error)
+	// SetTriageStatus sets triage_status (pending | done | failed) and nothing else.
+	SetTriageStatus(ctx context.Context, id uint, status string) error
 	// AddMessage stores the message and, if t is not nil, updates the ticket, in one transaction.
 	AddMessage(ctx context.Context, m model.Message, t *model.Ticket) (model.Message, error)
 }

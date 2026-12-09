@@ -19,12 +19,14 @@ type Client struct {
 	HTTP                   *http.Client
 }
 
-func NewClient(baseURL, apiKey, model string) *Client {
+// NewClient makes a client whose single model call may take up to timeout.
+// The context passed to Chat still ends a call (and a whole agent run) sooner.
+func NewClient(baseURL, apiKey, model string, timeout time.Duration) *Client {
 	return &Client{
 		BaseURL: strings.TrimRight(baseURL, "/"),
 		APIKey:  apiKey,
 		Model:   model,
-		HTTP:    &http.Client{Timeout: 120 * time.Second},
+		HTTP:    &http.Client{Timeout: timeout},
 	}
 }
 

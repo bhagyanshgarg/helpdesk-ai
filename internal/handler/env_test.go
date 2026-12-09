@@ -3,18 +3,23 @@ package handler
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
 
+	"github.com/bhagyanshgarg/helpdesk-ai/internal/ai"
 	"github.com/bhagyanshgarg/helpdesk-ai/internal/model"
 	"github.com/bhagyanshgarg/helpdesk-ai/internal/repository"
 	"github.com/bhagyanshgarg/helpdesk-ai/internal/service"
 	"github.com/bhagyanshgarg/helpdesk-ai/internal/testutil"
+	"github.com/bhagyanshgarg/helpdesk-ai/internal/triage"
 )
 
 const (
@@ -28,6 +33,38 @@ type testEnv struct {
 	r    *gin.Engine
 	db   *gorm.DB
 	auth *service.AuthService
+	pool *triage.Pool
+	llm  *fakeModel
+}
+
+// fakeModel stands in for Ollama: it searches, sets "account"/"high", drafts a
+// reply and summarises. Set fail to make every run fail, and gate to hold runs
+// until the test releases them.
+type fakeModel struct {
+	fail atomic.Bool
+	gate chan struct{}
+	runs atomic.Int32
+}
+
+func (m *fakeModel) Chat(_ context.Context, msgs []ai.Message, _ []ai.Tool) (ai.Message, error) {
+	m.runs.Add(1)
+	if m.gate != nil {
+		<-m.gate
+	}
+	if m.fail.Load() {
+		return ai.Message{}, errors.New("llm status 500: boom")
+	}
+	if msgs[len(msgs)-1].Role == "tool" {
+		return ai.Message{Role: "assistant", Content: "Customer cannot reset password."}, nil
+	}
+	call := func(id, name, args string) ai.ToolCall {
+		return ai.ToolCall{ID: id, Type: "function", Function: ai.FunctionCall{Name: name, Arguments: args}}
+	}
+	return ai.Message{Role: "assistant", ToolCalls: []ai.ToolCall{
+		call("1", "search_kb", `{"query":"password reset"}`),
+		call("2", "set_triage", `{"category":"account","priority":"high"}`),
+		call("3", "draft_reply", `{"reply":"Hi, reset emails can land in spam. Please check there."}`),
+	}}, nil
 }
 
 func newTestRouter(t *testing.T) *gin.Engine { return newEnv(t).r }
@@ -40,13 +77,28 @@ func newEnvWith(t *testing.T, opts Options) *testEnv {
 	gin.SetMode(gin.TestMode)
 	users := repository.NewUserRepo(db)
 	auth := service.NewAuthService(users, repository.NewRefreshTokenRepo(db), testSecret, service.WithBcryptCost(4))
+	ticketRepo, draftRepo := repository.NewTicketRepo(db), repository.NewDraftRepo(db)
+	tickets := service.NewTicketService(ticketRepo, users)
+
+	// The real pool, store and search, with a scripted model instead of Ollama.
+	llm := &fakeModel{}
+	pool := triage.NewPool(llm, repository.NewSearchRepo(db), repository.NewTriageStore(db), 1,
+		triage.WithModel("fake-model"), triage.WithTimeout(10*time.Second))
+	tickets.SetQueue(pool)
+	t.Cleanup(func() {
+		grace, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		pool.Stop(grace)
+	})
+
 	deps := Deps{
 		Auth:    NewAuthHandler(auth),
-		Admin:   NewAdminHandler(service.NewUserService(users)),
-		Tickets: NewTicketHandler(service.NewTicketService(repository.NewTicketRepo(db), users)),
+		Admin:   NewAdminHandler(service.NewUserService(users), service.NewStatsService(draftRepo)),
+		Tickets: NewTicketHandler(tickets),
 		KB:      NewKBHandler(service.NewKBService(repository.NewKBRepo(db))),
+		Drafts:  NewDraftHandler(service.NewDraftService(draftRepo, ticketRepo), tickets),
 	}
-	return &testEnv{db: db, auth: auth, r: NewRouter(deps, opts)}
+	return &testEnv{db: db, auth: auth, pool: pool, llm: llm, r: NewRouter(deps, opts)}
 }
 
 type tokenPair struct {

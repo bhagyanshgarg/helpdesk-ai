@@ -20,7 +20,7 @@ func bareRouter(opts Options) (*gin.Engine, *observer.ObservedLogs) {
 	gin.SetMode(gin.TestMode)
 	core, logs := observer.New(zapcore.DebugLevel)
 	opts.Logger = zap.New(core)
-	return NewRouter(Deps{Auth: NewAuthHandler(nil), Admin: NewAdminHandler(nil), Tickets: NewTicketHandler(nil), KB: NewKBHandler(nil)}, opts), logs
+	return NewRouter(Deps{Auth: NewAuthHandler(nil), Admin: NewAdminHandler(nil, nil), Tickets: NewTicketHandler(nil), KB: NewKBHandler(nil), Drafts: NewDraftHandler(nil, nil)}, opts), logs
 }
 
 func TestRequestIDHeaderMatchesLogLine(t *testing.T) {

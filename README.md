@@ -89,6 +89,38 @@ go run ./cmd/triage -ticket 3
 Ollama: `ollama pull llama3.1:8b` (or point `LLM_BASE_URL` at a hosted API).
 
 Tried with `llama3.1:8b` on a CPU-only laptop: the model first skipped the searches and wrote its draft as plain text, so the agent now (a) makes `set_triage` and `draft_reply` refuse until a search has been done, and (b) reminds a model that finished without calling them (at most twice). The run then searched, corrected two bad tool calls from the error text, and produced `account` / `high` with a reply quoting the knowledge base, in 8 model calls (the limit) and about 5 minutes. A CPU model is slow, so set `TRIAGE_TIMEOUT` (for example `10m`); a hosted model needs seconds.
+- `LLM_TIMEOUT` (default `120s`): limit for a single model call. A CPU-only 8B model needs more (try `300s`).
+
+## Milestone 4: background triage and review
+
+```
+POST /tickets ──► save ticket (triage_status = pending) ──► pool.Enqueue(id) ──► 201 at once
+                                                                  │  (in the background)
+                          worker: load ticket → agent (timeout) → save AIDraft (pending_review) / mark triage failed
+staff: GET /tickets/:id/ai-draft ──► edit ──► POST .../approve  (one transaction)
+```
+
+| Method | Path | Who | Does |
+|---|---|---|---|
+| GET | `/api/v1/tickets/:id/ai-draft` | staff, admin | Latest AI draft (category, priority, reply, summary, model, steps); 404 if none yet |
+| POST | `/api/v1/tickets/:id/ai-draft/approve` | staff, admin | Optional `{"reply": "edited"}`. In **one transaction**: posts the reply **as the staff member**, applies the suggested category and priority, sets `waiting_customer` (and `first_reply_at` if empty), marks the draft approved |
+| POST | `/api/v1/tickets/:id/ai-draft/reject` | staff, admin | Optional `{"reason": "..."}`; the ticket is not changed |
+| POST | `/api/v1/tickets/:id/triage` | staff, admin | Re-run triage (for example after a failure) -> 202 |
+| GET | `/api/v1/admin/stats` | admin | Tickets by status, average first-response time (s), drafts by status, **approval rate** (approved / reviewed), triage by status |
+
+Customers get **403** on every draft endpoint, and the customer's ticket view never contains draft data.
+
+**No ticket is ever lost.** The database is the source of truth: a ticket is saved as `pending` *before* it is queued. The in-memory queue (100 jobs) is only a convenience:
+
+- queue full -> `Enqueue` returns false instead of blocking; the ticket stays `pending`;
+- restart -> `pool.Resume` queues every `pending` ticket at startup;
+- shutdown -> the server stops first, then the pool: the running ticket may finish within a grace period, queued and interrupted tickets simply stay `pending` (an interrupted run is *not* marked failed, since it is not the ticket's fault);
+- a panic in a worker marks that ticket failed and the worker carries on;
+- a second draft supersedes an unreviewed older one, so only the latest can be approved;
+- a draft is approved or rejected exactly once (row lock + status check, tested with 8 racing approvals).
+
+Settings: `TRIAGE_WORKERS` (default 2; keep 1-2 with a local model) and `TRIAGE_TIMEOUT` (default 90s per ticket).
+- `LLM_TIMEOUT` (default `120s`): limit for a single model call. A CPU-only 8B model needs more (try `300s`).
 
 Every error has one shape: `{"code":"...","message":"...","details":{...}}`.
 

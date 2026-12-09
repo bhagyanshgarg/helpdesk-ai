@@ -23,6 +23,7 @@ type Deps struct {
 	Admin   *AdminHandler
 	Tickets *TicketHandler
 	KB      *KBHandler
+	Drafts  *DraftHandler
 }
 
 // Options are the router settings that come from config (or tests).
@@ -74,6 +75,7 @@ func NewRouter(d Deps, opts Options) *gin.Engine {
 	protected.GET("/auth/me", d.Auth.me)
 	d.Tickets.register(protected)
 	d.KB.register(protected)
+	d.Drafts.register(protected)
 	d.Admin.register(protected.Group("/admin", middleware.RequireRole(model.RoleAdmin)))
 	return r
 }

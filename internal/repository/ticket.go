@@ -112,3 +112,14 @@ func (r *TicketRepo) AddMessage(ctx context.Context, m model.Message, t *model.T
 	}
 	return m, nil
 }
+
+func (r *TicketRepo) SetTriageStatus(ctx context.Context, id uint, status string) error {
+	res := r.db.WithContext(ctx).Model(&model.Ticket{}).Where("id = ?", id).Update("triage_status", status)
+	if res.Error != nil {
+		return res.Error
+	}
+	if res.RowsAffected == 0 {
+		return service.ErrNotFound
+	}
+	return nil
+}

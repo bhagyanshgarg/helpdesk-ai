@@ -26,7 +26,7 @@ func TestClientSendsOpenAIRequestAndParsesToolCall(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	c := NewClient(srv.URL+"/v1/", "secret-key", "llama3.1:8b") // trailing slash is tolerated
+	c := NewClient(srv.URL+"/v1/", "secret-key", "llama3.1:8b", time.Minute) // trailing slash is tolerated
 	tools := []Tool{{Type: "function", Function: FunctionDef{Name: "search_kb", Description: "d", Parameters: json.RawMessage(`{"type":"object"}`)}}}
 	reply, err := c.Chat(context.Background(), []Message{{Role: "user", Content: "hi"}}, tools)
 	if err != nil {
@@ -54,7 +54,7 @@ func TestClientOmitsToolsWhenThereAreNone(t *testing.T) {
 		_, _ = w.Write([]byte(`{"choices":[{"message":{"role":"assistant","content":"hello"}}]}`))
 	}))
 	defer srv.Close()
-	reply, err := NewClient(srv.URL, "k", "m").Chat(context.Background(), []Message{{Role: "user", Content: "hi"}}, nil)
+	reply, err := NewClient(srv.URL, "k", "m", time.Minute).Chat(context.Background(), []Message{{Role: "user", Content: "hi"}}, nil)
 	if err != nil || reply.Content != "hello" {
 		t.Fatalf("reply = %+v, %v", reply, err)
 	}
@@ -81,7 +81,7 @@ func TestClientErrors(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			srv := httptest.NewServer(tc.handler)
 			defer srv.Close()
-			_, err := NewClient(srv.URL, "k", "m").Chat(context.Background(), nil, nil)
+			_, err := NewClient(srv.URL, "k", "m", time.Minute).Chat(context.Background(), nil, nil)
 			if err == nil || !strings.Contains(err.Error(), tc.want) {
 				t.Fatalf("err = %v, want it to contain %q", err, tc.want)
 			}
@@ -95,7 +95,7 @@ func TestClientCapsTheErrorBody(t *testing.T) {
 		_, _ = w.Write([]byte(strings.Repeat("x", 100000)))
 	}))
 	defer srv.Close()
-	_, err := NewClient(srv.URL, "k", "m").Chat(context.Background(), nil, nil)
+	_, err := NewClient(srv.URL, "k", "m", time.Minute).Chat(context.Background(), nil, nil)
 	if err == nil || len(err.Error()) > 600 {
 		t.Fatalf("a huge error body must be cut to a short snippet; got %d chars", len(err.Error()))
 	}
@@ -104,7 +104,7 @@ func TestClientCapsTheErrorBody(t *testing.T) {
 func TestClientDoesNotLeakTheAPIKeyInErrors(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(500) }))
 	defer srv.Close()
-	_, err := NewClient(srv.URL, "super-secret-key", "m").Chat(context.Background(), nil, nil)
+	_, err := NewClient(srv.URL, "super-secret-key", "m", time.Minute).Chat(context.Background(), nil, nil)
 	if err == nil || strings.Contains(err.Error(), "super-secret-key") {
 		t.Fatalf("err = %v; the API key must never appear in an error", err)
 	}
@@ -118,7 +118,7 @@ func TestClientHonoursContextCancellation(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 100*time.Millisecond)
 	defer cancel()
 	start := time.Now()
-	if _, err := NewClient(srv.URL, "k", "m").Chat(ctx, nil, nil); err == nil || time.Since(start) > 3*time.Second {
+	if _, err := NewClient(srv.URL, "k", "m", time.Minute).Chat(ctx, nil, nil); err == nil || time.Since(start) > 3*time.Second {
 		t.Fatalf("err = %v after %v, want a quick context error", err, time.Since(start))
 	}
 }

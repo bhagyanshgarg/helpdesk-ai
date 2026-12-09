@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/bhagyanshgarg/helpdesk-ai/internal/ai"
@@ -37,6 +38,7 @@ func tc(id, name, args string) ai.ToolCall {
 }
 
 type fakeSearch struct {
+	mu      sync.Mutex
 	similar []model.SimilarTicket
 	kb      []model.KBArticle
 	err     error
@@ -44,11 +46,15 @@ type fakeSearch struct {
 }
 
 func (f *fakeSearch) SimilarResolved(_ context.Context, q string, _ int) ([]model.SimilarTicket, error) {
+	f.mu.Lock()
 	f.queries = append(f.queries, "tickets:"+q)
+	f.mu.Unlock()
 	return f.similar, f.err
 }
 func (f *fakeSearch) SearchKB(_ context.Context, q string, _ int) ([]model.KBArticle, error) {
+	f.mu.Lock()
 	f.queries = append(f.queries, "kb:"+q)
+	f.mu.Unlock()
 	return f.kb, f.err
 }
 

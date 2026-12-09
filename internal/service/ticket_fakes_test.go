@@ -78,6 +78,18 @@ func (m *memTickets) Update(_ context.Context, t model.Ticket) (model.Ticket, er
 	return t, nil
 }
 
+func (m *memTickets) SetTriageStatus(_ context.Context, id uint, status string) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	t, ok := m.tickets[id]
+	if !ok {
+		return ErrNotFound
+	}
+	t.TriageStatus = status
+	m.tickets[id] = t
+	return nil
+}
+
 func (m *memTickets) AddMessage(_ context.Context, msg model.Message, t *model.Ticket) (model.Message, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()

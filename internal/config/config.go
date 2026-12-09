@@ -26,6 +26,7 @@ const (
 	defaultLLMModel      = "llama3.1:8b"
 	defaultTriageWorkers = 2
 	defaultTriageTimeout = 90 * time.Second
+	defaultLLMTimeout    = 120 * time.Second
 	minSecretLength      = 32
 )
 
@@ -42,9 +43,11 @@ type Config struct {
 	TrustedProxies []string
 
 	// The LLM is any OpenAI-compatible chat endpoint: Ollama, OpenAI, Gemini, ...
-	LLMBaseURL    string
-	LLMAPIKey     string
-	LLMModel      string
+	LLMBaseURL string
+	LLMAPIKey  string
+	LLMModel   string
+	// LLMTimeout bounds ONE model call (a CPU-only model can need minutes).
+	LLMTimeout    time.Duration
 	TriageWorkers int
 	// TriageTimeout bounds one triage run (all model calls for one ticket).
 	TriageTimeout time.Duration
@@ -103,6 +106,14 @@ func Load() (Config, error) {
 		return Config{}, fmt.Errorf("TRIAGE_WORKERS must be a number from 1 to 16, got %q", workers)
 	}
 	cfg.TriageWorkers = n
+	cfg.LLMTimeout = defaultLLMTimeout
+	if v := os.Getenv("LLM_TIMEOUT"); v != "" {
+		d, err := time.ParseDuration(v)
+		if err != nil || d < time.Second || d > 30*time.Minute {
+			return Config{}, fmt.Errorf("LLM_TIMEOUT must be a duration from 1s to 30m (for example 120s), got %q", v)
+		}
+		cfg.LLMTimeout = d
+	}
 	cfg.TriageTimeout = defaultTriageTimeout
 	if v := os.Getenv("TRIAGE_TIMEOUT"); v != "" {
 		d, err := time.ParseDuration(v)

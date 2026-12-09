@@ -10,15 +10,17 @@ import (
 
 type AdminHandler struct {
 	users *service.UserService
+	stats *service.StatsService
 }
 
-func NewAdminHandler(users *service.UserService) *AdminHandler {
-	return &AdminHandler{users: users}
+func NewAdminHandler(users *service.UserService, stats *service.StatsService) *AdminHandler {
+	return &AdminHandler{users: users, stats: stats}
 }
 
 func (h *AdminHandler) register(admin *gin.RouterGroup) {
 	admin.GET("/users", h.listUsers)
 	admin.PATCH("/users/:id/role", h.setRole)
+	admin.GET("/stats", h.getStats)
 }
 
 func (h *AdminHandler) listUsers(c *gin.Context) {
@@ -50,4 +52,13 @@ func (h *AdminHandler) setRole(c *gin.Context) {
 		return
 	}
 	c.JSON(http.StatusOK, user)
+}
+
+func (h *AdminHandler) getStats(c *gin.Context) {
+	st, err := h.stats.Get(c.Request.Context(), currentUser(c))
+	if err != nil {
+		_ = c.Error(err)
+		return
+	}
+	c.JSON(http.StatusOK, st)
 }
