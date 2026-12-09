@@ -3,13 +3,14 @@ package config
 import (
 	"strings"
 	"testing"
+	"time"
 )
 
 func setBase(t *testing.T) {
 	t.Helper()
 	t.Setenv("DATABASE_URL", "x")
 	t.Setenv("JWT_SECRET", strings.Repeat("s", 32))
-	for _, k := range []string{"PORT", "LOG_LEVEL", "APP_ENV", "LLM_BASE_URL", "LLM_API_KEY", "LLM_MODEL", "TRIAGE_WORKERS", "CORS_ALLOWED_ORIGINS", "TRUSTED_PROXIES"} {
+	for _, k := range []string{"PORT", "LOG_LEVEL", "APP_ENV", "LLM_BASE_URL", "LLM_API_KEY", "LLM_MODEL", "TRIAGE_WORKERS", "TRIAGE_TIMEOUT", "CORS_ALLOWED_ORIGINS", "TRUSTED_PROXIES"} {
 		t.Setenv(k, "")
 	}
 }
@@ -21,7 +22,7 @@ func TestLoadDefaults(t *testing.T) {
 		t.Fatal(err)
 	}
 	if cfg.Port != "8080" || cfg.AppEnv != "production" || cfg.LLMBaseURL != "http://localhost:11434/v1" ||
-		cfg.LLMModel != "llama3.1:8b" || cfg.TriageWorkers != 2 {
+		cfg.LLMModel != "llama3.1:8b" || cfg.TriageWorkers != 2 || cfg.TriageTimeout != 90*time.Second {
 		t.Errorf("defaults wrong: %+v", cfg)
 	}
 }
@@ -34,6 +35,8 @@ func TestLoadRejectsBadSettings(t *testing.T) {
 		{"bad log level", "LOG_LEVEL", "loud", "LOG_LEVEL"},
 		{"bad env", "APP_ENV", "staging", "APP_ENV"},
 		{"bad workers", "TRIAGE_WORKERS", "0", "TRIAGE_WORKERS"},
+		{"timeout too short", "TRIAGE_TIMEOUT", "100ms", "TRIAGE_TIMEOUT"},
+		{"timeout not a duration", "TRIAGE_TIMEOUT", "soon", "TRIAGE_TIMEOUT"},
 		{"workers not a number", "TRIAGE_WORKERS", "many", "TRIAGE_WORKERS"},
 		{"bad llm url", "LLM_BASE_URL", "ftp://x", "LLM_BASE_URL"},
 		{"wildcard origin", "CORS_ALLOWED_ORIGINS", "*", "CORS_ALLOWED_ORIGINS"},
@@ -64,5 +67,14 @@ func TestLoadParsesLists(t *testing.T) {
 	}
 	if len(cfg.CORSAllowedOrigins) != 2 || len(cfg.TrustedProxies) != 2 || cfg.AppEnv != "development" || cfg.TriageWorkers != 1 {
 		t.Errorf("cfg = %+v", cfg)
+	}
+}
+
+func TestTriageTimeoutIsConfigurable(t *testing.T) {
+	setBase(t)
+	t.Setenv("TRIAGE_TIMEOUT", "5m")
+	cfg, err := Load()
+	if err != nil || cfg.TriageTimeout != 5*time.Minute {
+		t.Fatalf("TriageTimeout = %v, %v", cfg.TriageTimeout, err)
 	}
 }

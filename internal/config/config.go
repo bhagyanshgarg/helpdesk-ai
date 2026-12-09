@@ -12,6 +12,7 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/joho/godotenv"
 )
@@ -24,6 +25,7 @@ const (
 	defaultLLMAPIKey     = "ollama"
 	defaultLLMModel      = "llama3.1:8b"
 	defaultTriageWorkers = 2
+	defaultTriageTimeout = 90 * time.Second
 	minSecretLength      = 32
 )
 
@@ -44,6 +46,8 @@ type Config struct {
 	LLMAPIKey     string
 	LLMModel      string
 	TriageWorkers int
+	// TriageTimeout bounds one triage run (all model calls for one ticket).
+	TriageTimeout time.Duration
 
 	// Warnings are problems found while loading (before the logger exists); main logs them.
 	Warnings []string
@@ -99,6 +103,14 @@ func Load() (Config, error) {
 		return Config{}, fmt.Errorf("TRIAGE_WORKERS must be a number from 1 to 16, got %q", workers)
 	}
 	cfg.TriageWorkers = n
+	cfg.TriageTimeout = defaultTriageTimeout
+	if v := os.Getenv("TRIAGE_TIMEOUT"); v != "" {
+		d, err := time.ParseDuration(v)
+		if err != nil || d < time.Second || d > 30*time.Minute {
+			return Config{}, fmt.Errorf("TRIAGE_TIMEOUT must be a duration from 1s to 30m (for example 90s), got %q", v)
+		}
+		cfg.TriageTimeout = d
+	}
 	if u, err := url.Parse(cfg.LLMBaseURL); err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
 		return Config{}, fmt.Errorf("LLM_BASE_URL must be an http(s) URL, got %q", cfg.LLMBaseURL)
 	}

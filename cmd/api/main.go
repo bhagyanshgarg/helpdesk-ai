@@ -64,6 +64,7 @@ func run(cfg config.Config, log *zap.Logger) error {
 			Auth:    handler.NewAuthHandler(auth),
 			Admin:   handler.NewAdminHandler(service.NewUserService(users)),
 			Tickets: handler.NewTicketHandler(service.NewTicketService(repository.NewTicketRepo(db), users)),
+			KB:      handler.NewKBHandler(service.NewKBService(repository.NewKBRepo(db))),
 		},
 		handler.Options{
 			CORSAllowedOrigins: cfg.CORSAllowedOrigins,

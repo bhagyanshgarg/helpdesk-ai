@@ -57,6 +57,39 @@ Another customer's ticket answers **404**, not 403, so ticket IDs cannot be gues
 | resolved | Set by staff; sets `resolved_at`, cleared when the ticket leaves `resolved` |
 | closed | Staff, or the customer on their own ticket; no more public replies (409); staff may still add internal notes |
 
+## Milestone 3: knowledge base and the triage agent
+
+| Method | Path | Who | Does |
+|---|---|---|---|
+| GET | `/api/v1/kb` | staff, admin | List articles by title; `?search=` uses full-text search, best match first |
+| GET | `/api/v1/kb/:id` | staff, admin | One article |
+| POST, PUT, DELETE | `/api/v1/kb`, `/api/v1/kb/:id` | admin | Manage articles |
+
+**Search without embeddings.** PostgreSQL full-text search (`to_tsvector` + a GIN index, migration `0003`). The text to search (from a person or from the model) is reduced to letters and digits and OR-ed, so a long sentence still finds something and nothing can inject query syntax. Results are ranked with `ts_rank`.
+
+**The agent** (`internal/ai`, `internal/triage`). `ai.Client` is a small OpenAI-compatible client (Ollama, OpenAI, Gemini: only `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL` change). `ai.Agent` is the loop: send messages and tools, run the tool calls the model asks for, send the results back, stop when the model answers in plain text. `triage.Run` gives it four tools:
+
+| Tool | Reads or writes | Returns |
+|---|---|---|
+| `search_similar_tickets(query)` | resolved tickets | up to 5: id, subject, category and how staff answered (never the other customer's text) |
+| `search_kb(query)` | knowledge base | up to 5 articles, trimmed |
+| `set_triage(category, priority)` | the draft, in memory | `saved`, or an error listing the valid values (the model can correct itself) |
+| `draft_reply(reply)` | the draft, in memory | `saved` |
+
+Safety rules: tools are read-only searches plus writes to a draft; at most 8 model calls per ticket; the ticket is wrapped in `<ticket>` tags with `<` and `>` escaped; a run that did not call both `set_triage` and `draft_reply` is a failure, never a half-finished draft; a test pins the exact tool list, so adding a tool is a deliberate decision.
+
+**Try it** (needs a running model, see below). It saves nothing:
+
+```bash
+go run ./cmd/seed                                    # demo users, 8 articles, 10 resolved tickets
+go run ./cmd/triage -subject "Password reset email never arrives" -body "I asked three times, nothing comes."
+go run ./cmd/triage -ticket 3
+```
+
+Ollama: `ollama pull llama3.1:8b` (or point `LLM_BASE_URL` at a hosted API).
+
+Tried with `llama3.1:8b` on a CPU-only laptop: the model first skipped the searches and wrote its draft as plain text, so the agent now (a) makes `set_triage` and `draft_reply` refuse until a search has been done, and (b) reminds a model that finished without calling them (at most twice). The run then searched, corrected two bad tool calls from the error text, and produced `account` / `high` with a reply quoting the knowledge base, in 8 model calls (the limit) and about 5 minutes. A CPU model is slow, so set `TRIAGE_TIMEOUT` (for example `10m`); a hosted model needs seconds.
+
 Every error has one shape: `{"code":"...","message":"...","details":{...}}`.
 
 ## Design notes
